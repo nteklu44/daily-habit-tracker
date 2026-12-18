@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Daily Habits" />
+  <meta name="theme-color" content="#FFF9FA" />
+  <title>Daily Habit Tracker</title>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFF9FA',
+            blush: '#F9DCE3',
+            blushBorder: '#F7DCE3',
+            blushSoft: '#FDF1F4',
+            rose: '#E89DB0',
+            roseDeep: '#D87D96',
+            berry: '#6D3B47',
+            berryMuted: '#9B707B',
+            waterLight: '#D6ECFA',
+            waterFill: '#8CC8EA',
+          },
+          boxShadow: {
+            soft: '0 8px 30px -12px rgba(232, 157, 176, 0.25)',
+            card: '0 4px 20px -8px rgba(109, 59, 71, 0.08)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #FFF9FA;
+      color: #6D3B47;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    /* Smooth SVG Progress Ring */
+    .progress-ring__circle {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Bottle Water Fill Transition */
+    .water-level {
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Tactile tap press effect */
+    .tap-card {
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .tap-card:active {
+      transform: scale(0.985);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #F7DCE3;
+      border-radius: 9999px;
+    }
+
+    /* Progress bar smooth width */
+    .bar-fill {
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Modal backdrop fade */
+    .modal-enter {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .modal-card-enter {
+      animation: slideUp 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Date input styling cleanup */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      opacity: 0;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-28 sm:pb-12">
+
+  <!-- Main App Container -->
+  <div class="max-w-lg mx-auto px-4 pt-5 sm:pt-8">
+
+    <!-- Header -->
+    <header class="flex items-start justify-between gap-3 mb-5">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-berry">Daily Habit Tracker</h1>
+        <!-- Selectable Date Switcher -->
+        <div class="flex items-center gap-1.5 mt-1.5">
+          <button id="prevDayBtn" aria-label="Previous day" class="w-7 h-7 rounded-full bg-white border border-blushBorder flex items-center justify-center text-berryMuted hover:text-berry hover:bg-blushSoft transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+
+          <label class="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-blushBorder text-xs sm:text-sm font-medium text-berry cursor-pointer hover:bg-blushSoft transition">
+            <svg class="w-3.5 h-3.5 text-rose" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="4"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span id="dateDisplayLabel">Fri, Dec 18</span>
+            <input type="date" id="datePicker" class="sr-only" />
+          </label>
+
+          <button id="nextDayBtn" aria-label="Next day" class="w-7 h-7 rounded-full bg-white border border-blushBorder flex items-center justify-center text-berryMuted hover:text-berry hover:bg-blushSoft transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle Sync Sheet Status Pill -->
+      <button id="openSyncBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-blushBorder shadow-card text-xs font-medium text-berry hover:bg-blushSoft transition shrink-0 mt-0.5">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-blush border border-rose"></span>
+        <span id="syncBtnText">Sync Sheet</span>
+      </button>
+    </header>
+
+    <!-- Desktop / Top Segmented Tab Switcher -->
+    <nav aria-label="Tabs" class="grid grid-cols-2 p-1 rounded-[18px] bg-blush/50 border border-blushBorder mb-6">
+      <button data-tab="today" class="tab-btn py-2.5 rounded-[14px] text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-berry shadow-card">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Today
+      </button>
+      <button data-tab="dashboard" class="tab-btn py-2.5 rounded-[14px] text-sm font-medium transition flex items-center justify-center gap-2 text-berryMuted hover:text-berry">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 16v-5m5 5V7m5 9v-3"/></svg>
+        Dashboard
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: TODAY ==================== -->
+    <main id="view-today" class="space-y-4">
+
+      <!-- Daily Completion Circular Ring Card -->
+      <section class="bg-white border border-blushBorder rounded-[24px] p-5 shadow-soft flex items-center justify-between gap-4">
+        <div class="space-y-1">
+          <p class="text-xs font-semibold uppercase tracking-wider text-berryMuted">Daily Progress</p>
+          <h2 id="todayStatusHeading" class="text-lg font-bold text-berry">Let's begin today</h2>
+          <p id="todayStatusSub" class="text-xs sm:text-sm text-berryMuted">0 of 4 core goals completed</p>
+          <div class="pt-1">
+            <span id="workoutBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blushSoft border border-blushBorder text-[11px] font-medium text-berry">
+              💪 Workout day · 5 bottles goal
+            </span>
+          </div>
+        </div>
+
+        <!-- Circular SVG Progress Ring -->
+        <div class="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 flex items-center justify-center">
+          <svg class="w-full h-full" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="41" fill="none" stroke="#F9DCE3" stroke-width="9" />
+            <circle id="progressRingCircle" class="progress-ring__circle" cx="50" cy="50" r="41" fill="none" stroke="#E89DB0" stroke-width="9" stroke-linecap="round" stroke-dasharray="257.61" stroke-dashoffset="257.61" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="progressRingText" class="text-xl sm:text-2xl font-bold text-berry leading-none">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Worked Out Today Toggle Card -->
+      <button id="toggleWorkedOut" class="tap-card w-full bg-white border border-blushBorder rounded-[20px] p-4 shadow-card flex items-center justify-between text-left">
+        <div class="flex items-center gap-3.5">
+          <div id="workoutIconBox" class="w-11 h-11 rounded-[14px] bg-blushSoft border border-blushBorder flex items-center justify-center text-rose transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12h12M4 9v6m16-6v6M7 7v10m10-10v10"/></svg>
+          </div>
+          <div>
+            <p class="text-sm sm:text-base font-semibold text-berry">Worked Out Today?</p>
+            <p id="workoutSubtitle" class="text-xs text-berryMuted">Water goal: 4 Hydro Flasks</p>
+          </div>
+        </div>
+        <!-- Pill Switch -->
+        <div id="workoutSwitchTrack" class="w-12 h-7 rounded-full bg-blush/80 p-1 transition-colors flex items-center">
+          <div id="workoutSwitchThumb" class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200"></div>
+        </div>
+      </button>
+
+      <!-- Core Habits List -->
+      <section class="space-y-3">
+        <!-- Steps -->
+        <button data-habit="steps" class="habit-card tap-card w-full bg-white border border-blushBorder rounded-[20px] p-4 shadow-card flex items-center justify-between text-left">
+          <div class="flex items-center gap-3.5">
+            <div class="habit-icon-box w-11 h-11 rounded-[14px] bg-blushSoft border border-blushBorder flex items-center justify-center text-rose transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5a2 2 0 11-4 0 2 2 0 014 0zM9 20l2-6-2-2 2-4h3l2 4-2 2 2 6"/></svg>
+            </div>
+            <div>
+              <p class="text-sm sm:text-base font-semibold text-berry">8–10k Steps</p>
+              <p class="text-xs text-berryMuted">Daily movement goal</p>
+            </div>
+          </div>
+          <div class="habit-check w-7 h-7 rounded-full border-2 border-blush flex items-center justify-center transition-colors">
+            <svg class="w-4 h-4 text-white opacity-0 transition-opacity" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </div>
+        </button>
+
+        <!-- Protein -->
+        <button data-habit="protein" class="habit-card tap-card w-full bg-white border border-blushBorder rounded-[20px] p-4 shadow-card flex items-center justify-between text-left">
+          <div class="flex items-center gap-3.5">
+            <div class="habit-icon-box w-11 h-11 rounded-[14px] bg-blushSoft border border-blushBorder flex items-center justify-center text-rose transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c4 0 7 4.5 7 9.5S15.8 21 12 21s-7-3.5-7-8.5S8 3 12 3z"/></svg>
+            </div>
+            <div>
+              <p class="text-sm sm:text-base font-semibold text-berry">95+g Protein</p>
+              <p class="text-xs text-berryMuted">Fuel & recovery</p>
+            </div>
+          </div>
+          <div class="habit-check w-7 h-7 rounded-full border-2 border-blush flex items-center justify-center transition-colors">
+            <svg class="w-4 h-4 text-white opacity-0 transition-opacity" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </div>
+        </button>
+
+        <!-- Fiber -->
+        <button data-habit="fiber" class="habit-card tap-card w-full bg-white border border-blushBorder rounded-[20px] p-4 shadow-card flex items-center justify-between text-left">
+          <div class="flex items-center gap-3.5">
+            <div class="habit-icon-box w-11 h-11 rounded-[14px] bg-blushSoft border border-blushBorder flex items-center justify-center text-rose transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 20A7 7 0 019.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            </div>
+            <div>
+              <p class="text-sm sm:text-base font-semibold text-berry">25g Fiber</p>
+              <p class="text-xs text-berryMuted">Gut health & balance</p>
+            </div>
+          </div>
+          <div class="habit-check w-7 h-7 rounded-full border-2 border-blush flex items-center justify-center transition-colors">
+            <svg class="w-4 h-4 text-white opacity-0 transition-opacity" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </div>
+        </button>
+      </section>
+
+      <!-- Hydro Flask Water Tracker Card -->
+      <section class="bg-white border border-blushBorder rounded-[24px] p-5 shadow-soft">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <h3 class="text-base font-semibold text-berry flex items-center gap-1.5">
+              Hydro Flask Water
+            </h3>
+            <p id="waterSubtext" class="text-xs text-berryMuted mt-0.5">Tap a bottle or use +1 to log as you drink</p>
+          </div>
+          <span id="waterCounterBadge" class="px-3 py-1 rounded-full bg-blushSoft border border-blushBorder text-xs font-bold text-berry">
+            0 / 4 bottles
+          </span>
+        </div>
+
+        <!-- Bottle Grid -->
+        <div id="bottleGrid" class="flex items-center justify-around gap-2 py-2 mb-4">
+          <!-- Dynamically populated inline SVG Hydro Flasks -->
+        </div>
+
+        <!-- Water Controls -->
+        <div class="flex items-center gap-2.5">
+          <button id="waterUndoBtn" aria-label="Remove one bottle" class="w-12 h-12 rounded-[16px] bg-blushSoft border border-blushBorder text-berry text-lg font-semibold flex items-center justify-center hover:bg-blush/60 active:scale-95 transition">
+            −
+          </button>
+          <button id="waterAddBtn" class="flex-1 h-12 rounded-[16px] bg-rose text-white text-sm sm:text-base font-semibold shadow-sm hover:bg-roseDeep active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            +1 Bottle
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== TAB 2: DASHBOARD ==================== -->
+    <main id="view-dashboard" class="hidden space-y-4">
+
+      <!-- Today / Weekly / Monthly Summary Cards -->
+      <section class="grid grid-cols-3 gap-3">
+        <div class="bg-white border border-blushBorder rounded-[20px] p-3.5 shadow-card text-center">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-berryMuted">Today</p>
+          <p id="dashTodayPct" class="text-2xl font-bold text-berry mt-1">0%</p>
+          <p id="dashTodaySub" class="text-[11px] text-berryMuted mt-0.5">0/4 goals</p>
+        </div>
+        <div class="bg-white border border-blushBorder rounded-[20px] p-3.5 shadow-card text-center">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-berryMuted">7-Day Avg</p>
+          <p id="dashWeekPct" class="text-2xl font-bold text-berry mt-1">0%</p>
+          <p id="dashWeekSub" class="text-[11px] text-berryMuted mt-0.5">Weekly pace</p>
+        </div>
+        <div class="bg-white border border-blushBorder rounded-[20px] p-3.5 shadow-card text-center">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-berryMuted">30-Day Avg</p>
+          <p id="dashMonthPct" class="text-2xl font-bold text-berry mt-1">0%</p>
+          <p id="dashMonthSub" class="text-[11px] text-berryMuted mt-0.5">Monthly pace</p>
+        </div>
+      </section>
+
+      <!-- Habit Pacing Progress Bars -->
+      <section class="bg-white border border-blushBorder rounded-[24px] p-5 shadow-soft">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-berry">Habit Pacing</h3>
+          <div class="inline-flex bg-blushSoft p-0.5 rounded-full border border-blushBorder text-[11px]">
+            <button data-range="7" class="range-btn px-2.5 py-1 rounded-full font-semibold bg-white text-berry shadow-sm">7D</button>
+            <button data-range="30" class="range-btn px-2.5 py-1 rounded-full font-medium text-berryMuted">30D</button>
+          </div>
+        </div>
+        <div id="pacingBarsContainer" class="space-y-3.5">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- Last 7 Days Bar Chart (Inline SVG) -->
+      <section class="bg-white border border-blushBorder rounded-[24px] p-5 shadow-soft">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-berry">Last 7 Days Completion</h3>
+          <span class="text-[11px] text-berryMuted">Daily %</span>
+        </div>
+        <div id="sevenDayChart" class="w-full h-40 flex items-end justify-between gap-2 pt-4">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- 31-Day Mini Consistency Heatmap -->
+      <section class="bg-white border border-blushBorder rounded-[24px] p-5 shadow-soft">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-berry">31-Day Consistency</h3>
+          <div class="flex items-center gap-1.5 text-[10px] text-berryMuted">
+            <span>Less</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-blushSoft border border-blushBorder"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-blush"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-berry"></span>
+            <span>More</span>
+          </div>
+        </div>
+        <div id="heatmapGrid" class="grid grid-cols-7 gap-2 pt-1">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Fixed Bottom Navigation for Mobile Thumb Access -->
+  <div class="sm:hidden fixed bottom-0 inset-x-0 bg-white/90 backdrop-blur-md border-t border-blushBorder px-6 py-2.5 flex justify-around z-30">
+    <button data-tab="today" class="bottom-tab-btn flex flex-col items-center gap-0.5 text-rose font-semibold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span class="text-[11px]">Today</span>
+    </button>
+    <button data-tab="dashboard" class="bottom-tab-btn flex flex-col items-center gap-0.5 text-berryMuted font-medium">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 16v-5m5 5V7m5 9v-3"/></svg>
+      <span class="text-[11px]">Dashboard</span>
+    </button>
+  </div>
+
+  <!-- Google Sheets Sync Modal -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-berry/25 backdrop-blur-sm modal-enter">
+    <div class="w-full max-w-md bg-white border border-blushBorder rounded-[24px] p-6 shadow-xl modal-card-enter">
+      <div class="flex items-start justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-berry">Google Sheets Sync</h2>
+          <p class="text-xs text-berryMuted mt-0.5">Sync updates in real time between your iPhone & laptop.</p>
+        </div>
+        <button id="closeSyncBtn" aria-label="Close modal" class="w-8 h-8 rounded-full bg-blushSoft text-berry flex items-center justify-center hover:bg-blush transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label for="scriptUrlInput" class="block text-xs font-semibold text-berry mb-1.5">Google Apps Script Web App URL</label>
+          <input id="scriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-[14px] bg-cream border border-blushBorder text-xs sm:text-sm text-berry placeholder-berryMuted/60 focus:outline-none focus:ring-2 focus:ring-rose" />
+        </div>
+
+        <label class="flex items-center justify-between p-3 rounded-[16px] bg-blushSoft/70 border border-blushBorder cursor-pointer">
+          <div>
+            <p class="text-xs font-semibold text-berry">Real-time Auto Sync</p>
+            <p class="text-[11px] text-berryMuted">Automatically push every check-off to Sheet</p>
+          </div>
+          <input id="autoSyncCheckbox" type="checkbox" checked class="w-4 h-4 accent-[#E89DB0] rounded" />
+        </label>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="pullSyncBtn" class="py-2.5 px-3 rounded-[14px] bg-blushSoft border border-blushBorder text-xs font-semibold text-berry hover:bg-blush/70 transition">
+            ↓ Pull from Sheet
+          </button>
+          <button id="pushSyncBtn" class="py-2.5 px-3 rounded-[14px] bg-rose text-white text-xs font-semibold hover:bg-roseDeep transition">
+            ↑ Push Today
+          </button>
+        </div>
+
+        <button id="saveSyncSettingsBtn" class="w-full py-2.5 rounded-[14px] bg-berry text-white text-sm font-semibold hover:opacity-95 transition">
+          Save Settings
+        </button>
+
+        <p id="syncStatusNote" class="text-[11px] text-center text-berryMuted">
+          Stored safely in your browser's localStorage.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calm Toast Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div id="toastInner" class="px-4 py-2 rounded-full bg-berry text-white text-xs font-medium shadow-lg flex items-center gap-2 whitespace-nowrap">
+      Saved locally
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------- CONSTANTS & KEYS --------------------
+      const STORAGE_DATA_KEY = 'daily_habit_tracker_entries_v1';
+      const STORAGE_CONFIG_KEY = 'daily_habit_tracker_sync_config_v1';
+      const DEFAULT_SEED_DATE = '2026-12-18'; // Clean start date
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 41; // r=41
+
+      // -------------------- STATE --------------------
+      let state = {
+        selectedDate: getLocalDateString(new Date()),
+        activeTab: 'today',
+        pacingRange: 7,
+        entries: {},
+        syncConfig: {
+          scriptUrl: '',
+          autoSync: true,
+        }
+      };
+
+      // -------------------- DATE HELPERS --------------------
+      function getLocalDateString(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseLocalDate(yyyyMmDd) {
+        const [y, m, d] = yyyyMmDd.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function shiftDate(yyyyMmDd, deltaDays) {
+        const dt = parseLocalDate(yyyyMmDd);
+        dt.setDate(dt.getDate() + deltaDays);
+        return getLocalDateString(dt);
+      }
+
+      function formatFriendlyDate(yyyyMmDd) {
+        const dt = parseLocalDate(yyyyMmDd);
+        const todayStr = getLocalDateString(new Date());
+        const formatted = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        return yyyyMmDd === todayStr ? `Today · ${formatted}` : formatted;
+      }
+
+      function getEmptyEntry() {
+        return {
+          workedOut: false,
+          steps: false,
+          protein: false,
+          fiber: false,
+          waterCount: 0
+        };
+      }
+
+      function getEntry(dateStr) {
+        if (!state.entries[dateStr]) {
+          state.entries[dateStr] = getEmptyEntry();
+        }
+        return state.entries[dateStr];
+      }
+
+      function getWaterGoal(entry) {
+        return entry.workedOut ? 5 : 4;
+      }
+
+      function calculateScore(entry) {
+        const waterGoal = getWaterGoal(entry);
+        const waterMet = entry.waterCount >= waterGoal;
+        const completedCount = [entry.steps, entry.protein, entry.fiber, waterMet].filter(Boolean).length;
+        return {
+          completedCount,
+          waterMet,
+          waterGoal,
+          pct: Math.round((completedCount / 4) * 100)
+        };
+      }
+
+      // -------------------- STORAGE --------------------
+      function loadFromStorage() {
+        try {
+          const rawEntries = localStorage.getItem(STORAGE_DATA_KEY);
+          if (rawEntries) {
+            state.entries = JSON.parse(rawEntries);
+          } else {
+            // Pre-seed clean empty state starting Dec 18, 2026
+            state.entries[DEFAULT_SEED_DATE] = getEmptyEntry();
+          }
+
+          const rawConfig = localStorage.getItem(STORAGE_CONFIG_KEY);
+          if (rawConfig) {
+            state.syncConfig = { ...state.syncConfig, ...JSON.parse(rawConfig) };
+          }
+        } catch (err) {
+          console.error('Storage load error:', err);
+        }
+      }
+
+      function saveEntriesLocal() {
+        try {
+          localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(state.entries));
+        } catch (err) {
+          console.error('Storage save error:', err);
+        }
+      }
+
+      function saveConfigLocal() {
+        try {
+          localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(state.syncConfig));
+        } catch (err) {
+          console.error('Config save error:', err);
+        }
+      }
+
+      // -------------------- TOAST --------------------
+      let toastTimer = null;
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        const inner = document.getElementById('toastInner');
+        inner.textContent = message;
+        toast.classList.remove('opacity-0', '-translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', '-translate-y-2');
+        }, 2200);
+      }
+
+      // -------------------- GOOGLE SHEETS SYNC --------------------
+      function updateSyncBadge(status = 'idle') {
+        const dot = document.getElementById('syncDot');
+        const text = document.getElementById('syncBtnText');
+        const hasUrl = Boolean(state.syncConfig.scriptUrl && state.syncConfig.scriptUrl.trim());
+
+        if (!hasUrl) {
+          dot.className = 'w-2 h-2 rounded-full bg-blush border border-rose';
+          text.textContent = 'Sync Sheet';
+          return;
+        }
+        if (status === 'syncing') {
+          dot.className = 'w-2 h-2 rounded-full bg-rose animate-pulse';
+          text.textContent = 'Syncing…';
+        } else if (status === 'error') {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          text.textContent = 'Offline';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          text.textContent = 'Synced';
+        }
+      }
+
+      async function pushDateToSheet(dateStr) {
+        const url = state.syncConfig.scriptUrl.trim();
+        if (!url) {
+          showToast('Saved locally');
+          return;
+        }
+        const entry = getEntry(dateStr);
+        updateSyncBadge('syncing');
+
+        try {
+          const payload = {
+            date: dateStr,
+            workedOut: Boolean(entry.workedOut),
+            steps: Boolean(entry.steps),
+            protein: Boolean(entry.protein),
+            fiber: Boolean(entry.fiber),
+            waterCount: Number(entry.waterCount) || 0
+          };
+
+          // Use text/plain to avoid CORS preflight with Google Apps Script
+          await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+            mode: 'no-cors'
+          });
+
+          updateSyncBadge('ok');
+          showToast('Saved to Sheet ✓');
+        } catch (err) {
+          console.error('Sheet push error:', err);
+          updateSyncBadge('error');
+          showToast('Saved locally (sync pending)');
+        }
+      }
+
+      async function pullAllFromSheet(silent = false) {
+        const url = state.syncConfig.scriptUrl.trim();
+        if (!url) {
+          if (!silent) showToast('Add Apps Script URL first');
+          return;
+        }
+        updateSyncBadge('syncing');
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const res = await fetch(`${url}${sep}action=getAll`);
+          if (!res.ok) throw new Error('Network error');
+          const data = await res.json();
+
+          // Support array of rows or { rows: [...] } or object map
+          const rows = Array.isArray(data) ? data : (Array.isArray(data.rows) ? data.rows : null);
+          if (rows) {
+            rows.forEach((row) => {
+              if (!row.date) return;
+              const dateKey = String(row.date).slice(0, 10);
+              state.entries[dateKey] = {
+                workedOut: Boolean(row.workedOut),
+                steps: Boolean(row.steps),
+                protein: Boolean(row.protein),
+                fiber: Boolean(row.fiber),
+                waterCount: Number(row.waterCount) || 0
+              };
+            });
+            saveEntriesLocal();
+            renderAll();
+            updateSyncBadge('ok');
+            if (!silent) showToast('Pulled from Sheet ✓');
+          } else {
+            updateSyncBadge('ok');
+            if (!silent) showToast('Sheet up to date');
+          }
+        } catch (err) {
+          console.error('Sheet pull error:', err);
+          updateSyncBadge('error');
+          if (!silent) showToast('Could not reach Sheet');
+        }
+      }
+
+      function persistChange(dateStr) {
+        saveEntriesLocal();
+        if (state.syncConfig.scriptUrl.trim() && state.syncConfig.autoSync) {
+          pushDateToSheet(dateStr);
+        } else {
+          showToast('Saved locally');
+        }
+      }
+
+      // -------------------- RENDERING: TODAY --------------------
+      function renderHeader() {
+        document.getElementById('dateDisplayLabel').textContent = formatFriendlyDate(state.selectedDate);
+        document.getElementById('datePicker').value = state.selectedDate;
+        updateSyncBadge();
+      }
+
+      function renderToday() {
+        const entry = getEntry(state.selectedDate);
+        const { completedCount, waterGoal, pct } = calculateScore(entry);
+
+        // Progress Ring
+        const offset = RING_CIRCUMFERENCE - (pct / 100) * RING_CIRCUMFERENCE;
+        document.getElementById('progressRingCircle').style.strokeDashoffset = offset;
+        document.getElementById('progressRingText').textContent = `${pct}%`;
+
+        // Encouraging status copy
+        const heading = document.getElementById('todayStatusHeading');
+        const sub = document.getElementById('todayStatusSub');
+        if (pct === 100) {
+          heading.textContent = 'All goals complete! ✨';
+        } else if (pct >= 75) {
+          heading.textContent = 'Almost there today';
+        } else if (pct >= 25) {
+          heading.textContent = 'Great momentum';
+        } else {
+          heading.textContent = "Let's begin today";
+        }
+        sub.textContent = `${completedCount} of 4 core goals completed`;
+
+        // Worked Out Toggle
+        const workoutBtn = document.getElementById('toggleWorkedOut');
+        const workoutTrack = document.getElementById('workoutSwitchTrack');
+        const workoutThumb = document.getElementById('workoutSwitchThumb');
+        const workoutIconBox = document.getElementById('workoutIconBox');
+        const workoutBadge = document.getElementById('workoutBadge');
+        const workoutSubtitle = document.getElementById('workoutSubtitle');
+
+        if (entry.workedOut) {
+          workoutBtn.classList.add('border-rose', 'bg-blushSoft/60');
+          workoutTrack.classList.remove('bg-blush/80');
+          workoutTrack.classList.add('bg-rose');
+          workoutThumb.style.transform = 'translateX(20px)';
+          workoutIconBox.classList.remove('bg-blushSoft', 'text-rose');
+          workoutIconBox.classList.add('bg-rose', 'text-white', 'border-rose');
+          workoutBadge.classList.remove('hidden');
+          workoutSubtitle.textContent = 'Water goal bumped to 5 Hydro Flasks';
+        } else {
+          workoutBtn.classList.remove('border-rose', 'bg-blushSoft/60');
+          workoutTrack.classList.add('bg-blush/80');
+          workoutTrack.classList.remove('bg-rose');
+          workoutThumb.style.transform = 'translateX(0px)';
+          workoutIconBox.classList.add('bg-blushSoft', 'text-rose');
+          workoutIconBox.classList.remove('bg-rose', 'text-white', 'border-rose');
+          workoutBadge.classList.add('hidden');
+          workoutSubtitle.textContent = 'Water goal: 4 Hydro Flasks';
+        }
+
+        // Core Habit Cards
+        document.querySelectorAll('.habit-card').forEach((card) => {
+          const key = card.dataset.habit;
+          const done = Boolean(entry[key]);
+          const checkCircle = card.querySelector('.habit-check');
+          const checkIcon = checkCircle.querySelector('svg');
+          const iconBox = card.querySelector('.habit-icon-box');
+
+          if (done) {
+            card.classList.add('border-rose', 'bg-blushSoft/40');
+            checkCircle.classList.remove('border-blush', 'bg-transparent');
+            checkCircle.classList.add('border-rose', 'bg-rose');
+            checkIcon.classList.remove('opacity-0');
+            checkIcon.classList.add('opacity-100');
+            iconBox.classList.remove('bg-blushSoft', 'text-rose');
+            iconBox.classList.add('bg-blush', 'text-berry');
+          } else {
+            card.classList.remove('border-rose', 'bg-blushSoft/40');
+            checkCircle.classList.add('border-blush', 'bg-transparent');
+            checkCircle.classList.remove('border-rose', 'bg-rose');
+            checkIcon.classList.add('opacity-0');
+            checkIcon.classList.remove('opacity-100');
+            iconBox.classList.add('bg-blushSoft', 'text-rose');
+            iconBox.classList.remove('bg-blush', 'text-berry');
+          }
+        });
+
+        // Hydro Flask Water Tracker
+        document.getElementById('waterCounterBadge').textContent = `${entry.waterCount} / ${waterGoal} bottles`;
+        const bottleGrid = document.getElementById('bottleGrid');
+        bottleGrid.innerHTML = '';
+
+        for (let i = 1; i <= waterGoal; i++) {
+          const isFilled = i <= entry.waterCount;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('aria-label', `Bottle ${i}`);
+          btn.className = 'flex flex-col items-center gap-1 group focus:outline-none active:scale-95 transition-transform';
+          btn.innerHTML = `
+            <svg class="w-11 h-16 sm:w-12 sm:h-18" viewBox="0 0 48 76">
+              <defs>
+                <clipPath id="flaskClip${i}">
+                  <rect x="8" y="18" width="32" height="52" rx="10" />
+                </clipPath>
+              </defs>
+              <!-- Cap / Handle -->
+              <rect x="15" y="4" width="18" height="7" rx="3" fill="${isFilled ? '#E89DB0' : '#F7DCE3'}" />
+              <rect x="13" y="11" width="22" height="7" rx="3" fill="${isFilled ? '#D87D96' : '#F9DCE3'}" />
+              <!-- Bottle Outline -->
+              <rect x="8" y="18" width="32" height="52" rx="10" fill="#FFF9FA" stroke="${isFilled ? '#E89DB0' : '#F7DCE3'}" stroke-width="2.5" />
+              <!-- Animated Water Fill -->
+              <g clip-path="url(#flaskClip${i})">
+                <rect class="water-level" x="6" y="18" width="36" height="54" fill="${isFilled ? '#F3B8C8' : '#F9DCE3'}" style="transform: translateY(${isFilled ? '0px' : '56px'});" />
+                <ellipse cx="24" cy="24" rx="16" ry="3" fill="rgba(255,255,255,0.45)" style="opacity: ${isFilled ? 1 : 0}; transition: opacity 0.3s;" />
+              </g>
+              <!-- Glass Highlight -->
+              <rect x="13" y="25" width="3" height="32" rx="1.5" fill="rgba(255,255,255,0.55)" />
+            </svg>
+            <span class="text-[11px] font-semibold ${isFilled ? 'text-berry' : 'text-berryMuted'}">${i}</span>
+          `;
+          btn.addEventListener('click', () => {
+            entry.waterCount = (entry.waterCount === i) ? i - 1 : i;
+            renderToday();
+            renderDashboard();
+            persistChange(state.selectedDate);
+          });
+          bottleGrid.appendChild(btn);
+        }
+
+        const waterSubtext = document.getElementById('waterSubtext');
+        if (entry.waterCount >= waterGoal) {
+          waterSubtext.textContent = 'Hydration goal reached! Great job 💧';
+        } else {
+          const left = waterGoal - entry.waterCount;
+          waterSubtext.textContent = `${left} bottle${left === 1 ? '' : 's'} left to hit today's goal`;
+        }
+      }
+
+      // -------------------- RENDERING: DASHBOARD --------------------
+      function getStatsForDays(numDays) {
+        let totalPct = 0;
+        let steps = 0, protein = 0, fiber = 0, water = 0, workouts = 0;
+
+        for (let i = 0; i < numDays; i++) {
+          const d = shiftDate(state.selectedDate, -i);
+          const e = state.entries[d] || getEmptyEntry();
+          const s = calculateScore(e);
+          totalPct += s.pct;
+          if (e.steps) steps++;
+          if (e.protein) protein++;
+          if (e.fiber) fiber++;
+          if (s.waterMet) water++;
+          if (e.workedOut) workouts++;
+        }
+
+        return {
+          avgPct: Math.round(totalPct / numDays),
+          stepsPct: Math.round((steps / numDays) * 100),
+          proteinPct: Math.round((protein / numDays) * 100),
+          fiberPct: Math.round((fiber / numDays) * 100),
+          waterPct: Math.round((water / numDays) * 100),
+          workoutsPct: Math.round((workouts / numDays) * 100),
+          counts: { steps, protein, fiber, water, workouts }
+        };
+      }
+
+      function renderDashboard() {
+        const todayEntry = getEntry(state.selectedDate);
+        const todayScore = calculateScore(todayEntry);
+        const weekStats = getStatsForDays(7);
+        const monthStats = getStatsForDays(30);
+
+        document.getElementById('dashTodayPct').textContent = `${todayScore.pct}%`;
+        document.getElementById('dashTodaySub').textContent = `${todayScore.completedCount}/4 goals`;
+        document.getElementById('dashWeekPct').textContent = `${weekStats.avgPct}%`;
+        document.getElementById('dashMonthPct').textContent = `${monthStats.avgPct}%`;
+
+        // Pacing Bars
+        const range = state.pacingRange;
+        const activeStats = range === 7 ? weekStats : monthStats;
+        const barsData = [
+          { label: '8–10k Steps', pct: activeStats.stepsPct, count: `${activeStats.counts.steps}/${range}d` },
+          { label: '95+g Protein', pct: activeStats.proteinPct, count: `${activeStats.counts.protein}/${range}d` },
+          { label: '25g Fiber', pct: activeStats.fiberPct, count: `${activeStats.counts.fiber}/${range}d` },
+          { label: 'Water Goal', pct: activeStats.waterPct, count: `${activeStats.counts.water}/${range}d` },
+          { label: 'Workouts', pct: activeStats.workoutsPct, count: `${activeStats.counts.workouts}/${range}d` },
+        ];
+
+        const barsContainer = document.getElementById('pacingBarsContainer');
+        barsContainer.innerHTML = barsData.map(item => `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold text-berry">${item.label}</span>
+              <span class="text-berryMuted font-medium">${item.count} · ${item.pct}%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-blushSoft overflow-hidden">
+              <div class="bar-fill h-full rounded-full bg-rose" style="width: ${item.pct}%"></div>
+            </div>
+          </div>
+        `).join('');
+
+        // Last 7 Days Bar Chart
+        const chartEl = document.getElementById('sevenDayChart');
+        let chartHtml = '';
+        for (let i = 6; i >= 0; i--) {
+          const d = shiftDate(state.selectedDate, -i);
+          const dt = parseLocalDate(d);
+          const dayLabel = dt.toLocaleDateString('en-US', { weekday: 'narrow' });
+          const score = calculateScore(state.entries[d] || getEmptyEntry()).pct;
+          const barHeight = Math.max(score, 6); // subtle pill base when 0%
+          const isSelected = i === 0;
+          chartHtml += `
+            <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+              <span class="text-[10px] font-semibold text-berryMuted">${score}%</span>
+              <div class="w-full max-w-[30px] h-28 bg-blushSoft rounded-full flex items-end overflow-hidden p-0.5">
+                <div class="w-full rounded-full transition-all duration-500 ${isSelected ? 'bg-berry' : 'bg-rose'}" style="height: ${barHeight}%"></div>
+              </div>
+              <span class="text-[11px] font-semibold ${isSelected ? 'text-berry' : 'text-berryMuted'}">${dayLabel}</span>
+            </div>
+          `;
+        }
+        chartEl.innerHTML = chartHtml;
+
+        // 31-Day Mini Consistency Heatmap
+        const heatmapEl = document.getElementById('heatmapGrid');
+        let mapHtml = '';
+        for (let i = 30; i >= 0; i--) {
+          const d = shiftDate(state.selectedDate, -i);
+          const dayNum = parseLocalDate(d).getDate();
+          const score = calculateScore(state.entries[d] || getEmptyEntry()).pct;
+          let bgClass = 'bg-blushSoft border border-blushBorder text-berryMuted';
+          if (score === 100) bgClass = 'bg-berry text-white';
+          else if (score >= 75) bgClass = 'bg-rose text-white';
+          else if (score >= 25) bgClass = 'bg-blush text-berry';
+
+          mapHtml += `
+            <button data-jump-date="${d}" title="${d}: ${score}%" class="heatmap-dot aspect-square rounded-[10px] flex items-center justify-center text-[11px] font-medium transition hover:scale-105 ${bgClass} ${i === 0 ? 'ring-2 ring-offset-1 ring-rose' : ''}">
+              ${dayNum}
+            </button>
+          `;
+        }
+        heatmapEl.innerHTML = mapHtml;
+        heatmapEl.querySelectorAll('.heatmap-dot').forEach(dot => {
+          dot.addEventListener('click', () => {
+            state.selectedDate = dot.dataset.jumpDate;
+            switchTab('today');
+            renderAll();
+          });
+        });
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderToday();
+        renderDashboard();
+      }
+
+      // -------------------- TAB SWITCHING --------------------
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const isToday = tab === 'today';
+
+        document.getElementById('view-today').classList.toggle('hidden', !isToday);
+        document.getElementById('view-dashboard').classList.toggle('hidden', isToday);
+
+        // Top nav styles
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.className = active
+            ? 'tab-btn py-2.5 rounded-[14px] text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-berry shadow-card'
+            : 'tab-btn py-2.5 rounded-[14px] text-sm font-medium transition flex items-center justify-center gap-2 text-berryMuted hover:text-berry';
+        });
+
+        // Bottom mobile nav styles
+        document.querySelectorAll('.bottom-tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.className = active
+            ? 'bottom-tab-btn flex flex-col items-center gap-0.5 text-rose font-semibold'
+            : 'bottom-tab-btn flex flex-col items-center gap-0.5 text-berryMuted font-medium';
+        });
+
+        if (!isToday) renderDashboard();
+      }
+
+      // -------------------- EVENT LISTENERS --------------------
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.tab-btn, .bottom-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Date switcher
+        document.getElementById('prevDayBtn').addEventListener('click', () => {
+          state.selectedDate = shiftDate(state.selectedDate, -1);
+          renderAll();
+        });
+        document.getElementById('nextDayBtn').addEventListener('click', () => {
+          state.selectedDate = shiftDate(state.selectedDate, 1);
+          renderAll();
+        });
+        document.getElementById('datePicker').addEventListener('change', (e) => {
+          if (e.target.value) {
+            state.selectedDate = e.target.value;
+            renderAll();
+          }
+        });
+
+        // Worked Out Toggle
+        document.getElementById('toggleWorkedOut').addEventListener('click', () => {
+          const entry = getEntry(state.selectedDate);
+          entry.workedOut = !entry.workedOut;
+          renderToday();
+          renderDashboard();
+          persistChange(state.selectedDate);
+        });
+
+        // Core Habit Cards
+        document.querySelectorAll('.habit-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const key = card.dataset.habit;
+            const entry = getEntry(state.selectedDate);
+            entry[key] = !entry[key];
+            renderToday();
+            renderDashboard();
+            persistChange(state.selectedDate);
+          });
+        });
+
+        // Water Buttons
+        document.getElementById('waterAddBtn').addEventListener('click', () => {
+          const entry = getEntry(state.selectedDate);
+          const maxGoal = getWaterGoal(entry);
+          if (entry.waterCount < maxGoal + 3) {
+            entry.waterCount += 1;
+            renderToday();
+            renderDashboard();
+            persistChange(state.selectedDate);
+          }
+        });
+        document.getElementById('waterUndoBtn').addEventListener('click', () => {
+          const entry = getEntry(state.selectedDate);
+          if (entry.waterCount > 0) {
+            entry.waterCount -= 1;
+            renderToday();
+            renderDashboard();
+            persistChange(state.selectedDate);
+          }
+        });
+
+        // Dashboard Range Toggle
+        document.querySelectorAll('.range-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.pacingRange = Number(btn.dataset.range);
+            document.querySelectorAll('.range-btn').forEach(b => {
+              const active = Number(b.dataset.range) === state.pacingRange;
+              b.className = active
+                ? 'range-btn px-2.5 py-1 rounded-full font-semibold bg-white text-berry shadow-sm'
+                : 'range-btn px-2.5 py-1 rounded-full font-medium text-berryMuted';
+            });
+            renderDashboard();
+          });
+        });
+
+        // Sync Modal
+        const modal = document.getElementById('syncModal');
+        const urlInput = document.getElementById('scriptUrlInput');
+        const autoSyncCb = document.getElementById('autoSyncCheckbox');
+
+        document.getElementById('openSyncBtn').addEventListener('click', () => {
+          urlInput.value = state.syncConfig.scriptUrl || '';
+          autoSyncCb.checked = state.syncConfig.autoSync;
+          modal.classList.remove('hidden');
+        });
+        document.getElementById('closeSyncBtn').addEventListener('click', () => {
+          modal.classList.add('hidden');
+        });
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.classList.add('hidden');
+        });
+        document.getElementById('saveSyncSettingsBtn').addEventListener('click', () => {
+          state.syncConfig.scriptUrl = urlInput.value.trim();
+          state.syncConfig.autoSync = autoSyncCb.checked;
+          saveConfigLocal();
+          updateSyncBadge();
+          modal.classList.add('hidden');
+          showToast('Sync settings saved');
+        });
+        document.getElementById('pullSyncBtn').addEventListener('click', () => {
+          state.syncConfig.scriptUrl = urlInput.value.trim();
+          saveConfigLocal();
+          pullAllFromSheet(false);
+        });
+        document.getElementById('pushSyncBtn').addEventListener('click', () => {
+          state.syncConfig.scriptUrl = urlInput.value.trim();
+          saveConfigLocal();
+          pushDateToSheet(state.selectedDate);
+        });
+      }
+
+      // -------------------- INIT --------------------
+      loadFromStorage();
+      bindEvents();
+      renderAll();
+
+      // Auto-pull silently on load if URL is already configured
+      if (state.syncConfig.scriptUrl && state.syncConfig.scriptUrl.trim()) {
+        pullAllFromSheet(true);
+      }
+    })();
+  </script>
+</body>
+</html>
